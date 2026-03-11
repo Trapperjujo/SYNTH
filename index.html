@@ -210,6 +210,82 @@
         </div>
       </section>
 
+      <!-- MIDI I/O Section -->
+      <section id="midiSection" class="panel">
+        <h2 class="panel-title"><span class="dot dot-yellow"></span> MIDI I/O</h2>
+        <div class="midi-grid">
+          <!-- MIDI Input -->
+          <div class="midi-unit">
+            <h3>INPUT</h3>
+            <div class="midi-device-row">
+              <label for="midiInputSelect">DEVICE</label>
+              <select id="midiInputSelect" class="midi-select">
+                <option value="">— No MIDI Devices —</option>
+              </select>
+              <span id="midiInActivity" class="midi-activity" title="MIDI In Activity">⬤</span>
+            </div>
+            <div class="midi-options-row">
+              <div class="midi-option">
+                <label for="midiChannel">CHANNEL</label>
+                <select id="midiChannel" class="midi-select midi-select-sm">
+                  <option value="-1">ALL</option>
+                  <option value="0">1</option><option value="1">2</option>
+                  <option value="2">3</option><option value="3">4</option>
+                  <option value="4">5</option><option value="5">6</option>
+                  <option value="6">7</option><option value="7">8</option>
+                  <option value="8">9</option><option value="9">10</option>
+                  <option value="10">11</option><option value="11">12</option>
+                  <option value="12">13</option><option value="13">14</option>
+                  <option value="14">15</option><option value="15">16</option>
+                </select>
+              </div>
+              <div class="midi-option">
+                <label>VELOCITY</label>
+                <button id="velocityToggle" class="midi-toggle active" title="Toggle velocity sensitivity">ON</button>
+              </div>
+            </div>
+            <div class="midi-cc-info">
+              <span>CC1 Mod → Filter</span>
+              <span>CC74 → Cutoff</span>
+              <span>PitchBend → Detune</span>
+            </div>
+          </div>
+          <!-- MIDI Output -->
+          <div class="midi-unit">
+            <h3>OUTPUT</h3>
+            <div class="midi-device-row">
+              <label for="midiOutputSelect">DEVICE</label>
+              <select id="midiOutputSelect" class="midi-select">
+                <option value="">— No MIDI Devices —</option>
+              </select>
+              <span id="midiOutActivity" class="midi-activity" title="MIDI Out Activity">⬤</span>
+            </div>
+            <div class="midi-options-row">
+              <div class="midi-option">
+                <label for="midiOutChannel">OUT CH</label>
+                <select id="midiOutChannel" class="midi-select midi-select-sm">
+                  <option value="0">1</option><option value="1">2</option>
+                  <option value="2">3</option><option value="3">4</option>
+                  <option value="4">5</option><option value="5">6</option>
+                  <option value="6">7</option><option value="7">8</option>
+                  <option value="8">9</option><option value="9">10</option>
+                  <option value="10">11</option><option value="11">12</option>
+                  <option value="12">13</option><option value="13">14</option>
+                  <option value="14">15</option><option value="15">16</option>
+                </select>
+              </div>
+              <div class="midi-option">
+                <label>ENABLED</label>
+                <button id="midiOutToggle" class="midi-toggle" title="Enable MIDI output">OFF</button>
+              </div>
+            </div>
+            <div id="midiMonitor" class="midi-monitor">
+              <div class="midi-monitor-label">MONITOR</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Parametric EQ Section -->
       <section id="eqSection" class="panel panel-wide">
         <h2 class="panel-title"><span class="dot dot-cyan"></span> PARAMETRIC EQ</h2>

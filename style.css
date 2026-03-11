@@ -266,8 +266,185 @@ input[type="range"]::-moz-range-thumb {
 .dot-orange { background: var(--orange); box-shadow: 0 0 12px var(--orange), 0 0 4px var(--orange); }
 .dot-cyan { background: var(--cyan); box-shadow: 0 0 12px var(--cyan), 0 0 4px var(--cyan); }
 .dot-purple { background: var(--purple); box-shadow: 0 0 12px var(--purple), 0 0 4px var(--purple); }
+.dot-yellow { background: var(--yellow); box-shadow: 0 0 12px var(--yellow), 0 0 4px var(--yellow); }
 
-/* ─── OSCILLATOR SECTION ──────────────────────── */
+/* ─── MIDI I/O SECTION ────────────────────────── */
+.midi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.midi-unit {
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.midi-unit h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  color: var(--yellow);
+  text-shadow: 0 0 12px rgba(255, 232, 107, 0.5);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.midi-device-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.midi-device-row label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.midi-select {
+  flex: 1;
+  padding: 5px 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  background: var(--bg-input);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.midi-select:hover,
+.midi-select:focus {
+  border-color: var(--yellow);
+}
+
+.midi-select-sm {
+  max-width: 72px;
+}
+
+.midi-activity {
+  font-size: 10px;
+  color: var(--text-muted);
+  transition: color 0.15s, text-shadow 0.15s;
+  flex-shrink: 0;
+}
+
+.midi-activity.active {
+  color: var(--green);
+  text-shadow: 0 0 10px var(--green), 0 0 20px var(--green);
+}
+
+@keyframes midi-blink {
+  0% { color: var(--green); text-shadow: 0 0 10px var(--green), 0 0 20px var(--green); }
+  100% { color: var(--text-muted); text-shadow: none; }
+}
+
+.midi-options-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.midi-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.midi-option label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.midi-toggle {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.midi-toggle:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.midi-toggle.active {
+  background: rgba(255, 232, 107, 0.12);
+  border-color: var(--yellow);
+  color: var(--yellow);
+  box-shadow: 0 0 10px rgba(255, 232, 107, 0.2);
+}
+
+.midi-cc-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.midi-cc-info span {
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 232, 107, 0.15);
+}
+
+.midi-monitor {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  max-height: 64px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.midi-monitor-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 7px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.midi-monitor .midi-msg {
+  white-space: nowrap;
+}
+
+.midi-monitor .midi-msg.note-on { color: var(--green); }
+.midi-monitor .midi-msg.note-off { color: var(--pink); }
+.midi-monitor .midi-msg.cc { color: var(--cyan); }
+.midi-monitor .midi-msg.pitch-bend { color: var(--purple); }
+
+/* ─── ANALYZER ────────────────────────────────── */
+#analyzerCanvas {
+  width: 100%;
+  height: 80px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
 .osc-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

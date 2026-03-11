@@ -155,19 +155,20 @@
   // ──────────────────────────────────────────────
   // VOICE MANAGEMENT
   // ──────────────────────────────────────────────
-  function noteOn(midiNote) {
+  function noteOn(midiNote, velocity) {
     if (!audioCtx) initAudio();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     if (activeVoices.has(midiNote)) noteOff(midiNote);
 
+    const vel = velocity !== undefined ? velocity : 1;
     const freq = midiToFreq(midiNote);
     const now = audioCtx.currentTime;
     const env = synthParams.envelope;
 
     const voiceGain = audioCtx.createGain();
     voiceGain.gain.setValueAtTime(0, now);
-    voiceGain.gain.linearRampToValueAtTime(1, now + env.attack);
-    voiceGain.gain.linearRampToValueAtTime(env.sustain, now + env.attack + env.decay);
+    voiceGain.gain.linearRampToValueAtTime(vel, now + env.attack);
+    voiceGain.gain.linearRampToValueAtTime(env.sustain * vel, now + env.attack + env.decay);
 
     // Filter envelope
     if (synthParams.filter.envAmount > 0) {
@@ -204,6 +205,9 @@
 
     activeVoices.set(midiNote, { oscillators, voiceGain, startTime: now });
 
+    // MIDI Output
+    sendMIDINoteOn(midiNote, vel);
+
     // Highlight key
     const keyEl = document.querySelector(`.key[data-midi="${midiNote}"]`);
     if (keyEl) keyEl.classList.add('active');
@@ -225,6 +229,9 @@
     }
 
     activeVoices.delete(midiNote);
+
+    // MIDI Output
+    sendMIDINoteOff(midiNote);
 
     // Un-highlight key
     const keyEl = document.querySelector(`.key[data-midi="${midiNote}"]`);
@@ -847,34 +854,306 @@
   }
 
   // ──────────────────────────────────────────────
-  // MIDI INPUT SUPPORT
+  // MIDI I/O ENGINE
   // ──────────────────────────────────────────────
-  function setupMIDI() {
-    if (!navigator.requestMIDIAccess) return;
+  let midiAccess = null;
+  let selectedMidiInput = null;
+  let selectedMidiOutput = null;
+  let midiOutputEnabled = false;
+  let velocitySensitive = true;
+  let midiListenChannel = -1; // -1 = all
+  let midiOutChannel = 0;
+  let midiInActivityTimer = null;
+  let midiOutActivityTimer = null;
 
-    navigator.requestMIDIAccess().then((midiAccess) => {
-      for (const input of midiAccess.inputs.values()) {
-        input.onmidimessage = handleMIDIMessage;
-      }
-      midiAccess.onstatechange = (e) => {
-        if (e.port.type === 'input' && e.port.state === 'connected') {
-          e.port.onmidimessage = handleMIDIMessage;
-        }
+  const noteNamesForMidi = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+  function setupMIDI() {
+    if (!navigator.requestMIDIAccess) {
+      console.log('Web MIDI API not supported');
+      return;
+    }
+
+    navigator.requestMIDIAccess({ sysex: false }).then((access) => {
+      midiAccess = access;
+      populateMIDIDevices();
+
+      midiAccess.onstatechange = () => {
+        populateMIDIDevices();
       };
-    }).catch(() => {
-      // MIDI not available
+    }).catch((err) => {
+      console.warn('MIDI access denied:', err);
+    });
+
+    // UI bindings
+    document.getElementById('midiInputSelect').addEventListener('change', (e) => {
+      connectMIDIInput(e.target.value);
+    });
+
+    document.getElementById('midiOutputSelect').addEventListener('change', (e) => {
+      connectMIDIOutput(e.target.value);
+    });
+
+    document.getElementById('midiChannel').addEventListener('change', (e) => {
+      midiListenChannel = parseInt(e.target.value);
+    });
+
+    document.getElementById('midiOutChannel').addEventListener('change', (e) => {
+      midiOutChannel = parseInt(e.target.value);
+    });
+
+    document.getElementById('velocityToggle').addEventListener('click', function () {
+      velocitySensitive = !velocitySensitive;
+      this.textContent = velocitySensitive ? 'ON' : 'OFF';
+      this.classList.toggle('active', velocitySensitive);
+    });
+
+    document.getElementById('midiOutToggle').addEventListener('click', function () {
+      midiOutputEnabled = !midiOutputEnabled;
+      this.textContent = midiOutputEnabled ? 'ON' : 'OFF';
+      this.classList.toggle('active', midiOutputEnabled);
     });
   }
 
+  function populateMIDIDevices() {
+    if (!midiAccess) return;
+
+    const inputSelect = document.getElementById('midiInputSelect');
+    const outputSelect = document.getElementById('midiOutputSelect');
+    const currentIn = inputSelect.value;
+    const currentOut = outputSelect.value;
+
+    // Inputs
+    inputSelect.innerHTML = '<option value="">— None —</option>';
+    for (const [id, input] of midiAccess.inputs) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = input.name || `Input ${id}`;
+      inputSelect.appendChild(opt);
+    }
+
+    // Outputs
+    outputSelect.innerHTML = '<option value="">— None —</option>';
+    for (const [id, output] of midiAccess.outputs) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = output.name || `Output ${id}`;
+      outputSelect.appendChild(opt);
+    }
+
+    // Restore selections if still available
+    if (currentIn && midiAccess.inputs.has(currentIn)) {
+      inputSelect.value = currentIn;
+    } else if (midiAccess.inputs.size === 1) {
+      // Auto-select if only one device
+      const firstId = midiAccess.inputs.keys().next().value;
+      inputSelect.value = firstId;
+      connectMIDIInput(firstId);
+    }
+
+    if (currentOut && midiAccess.outputs.has(currentOut)) {
+      outputSelect.value = currentOut;
+    }
+  }
+
+  function connectMIDIInput(portId) {
+    // Disconnect previous
+    if (selectedMidiInput) {
+      selectedMidiInput.onmidimessage = null;
+    }
+    selectedMidiInput = null;
+
+    if (!portId || !midiAccess) return;
+
+    const input = midiAccess.inputs.get(portId);
+    if (input) {
+      input.onmidimessage = handleMIDIMessage;
+      selectedMidiInput = input;
+      logMIDI('input', `Connected: ${input.name}`);
+    }
+  }
+
+  function connectMIDIOutput(portId) {
+    selectedMidiOutput = null;
+    if (!portId || !midiAccess) return;
+
+    const output = midiAccess.outputs.get(portId);
+    if (output) {
+      selectedMidiOutput = output;
+      logMIDI('output', `Connected: ${output.name}`);
+    }
+  }
+
+  function flashMidiActivity(direction) {
+    const el = document.getElementById(direction === 'in' ? 'midiInActivity' : 'midiOutActivity');
+    if (!el) return;
+    el.classList.add('active');
+    const timerRef = direction === 'in' ? 'midiInActivityTimer' : 'midiOutActivityTimer';
+    clearTimeout(window[timerRef]);
+    window[timerRef] = setTimeout(() => el.classList.remove('active'), 120);
+  }
+
   function handleMIDIMessage(msg) {
-    const [status, note, velocity] = msg.data;
+    const data = msg.data;
+    if (!data || data.length < 1) return;
+
+    const status = data[0];
+    const channel = status & 0x0f;
     const command = status & 0xf0;
 
-    if (command === 0x90 && velocity > 0) {
-      noteOn(note);
-    } else if (command === 0x80 || (command === 0x90 && velocity === 0)) {
-      noteOff(note);
+    // Channel filter
+    if (midiListenChannel >= 0 && channel !== midiListenChannel) return;
+
+    flashMidiActivity('in');
+
+    switch (command) {
+      case 0x90: { // Note On
+        const note = data[1];
+        const velocity = data[2];
+        if (velocity > 0) {
+          const vel = velocitySensitive ? velocity / 127 : 1;
+          noteOn(note, vel);
+          logMIDI('note-on', `NoteOn  ${midiNoteName(note)} vel:${velocity}`);
+        } else {
+          noteOff(note);
+          logMIDI('note-off', `NoteOff ${midiNoteName(note)}`);
+        }
+        break;
+      }
+      case 0x80: { // Note Off
+        const note = data[1];
+        noteOff(note);
+        logMIDI('note-off', `NoteOff ${midiNoteName(note)}`);
+        break;
+      }
+      case 0xb0: { // Control Change
+        const cc = data[1];
+        const value = data[2];
+        handleCC(cc, value);
+        logMIDI('cc', `CC${cc} val:${value}`);
+        break;
+      }
+      case 0xe0: { // Pitch Bend
+        const lsb = data[1];
+        const msb = data[2];
+        const bend = ((msb << 7) | lsb) - 8192; // -8192 to +8191
+        handlePitchBend(bend);
+        logMIDI('pitch-bend', `Bend ${bend > 0 ? '+' : ''}${bend}`);
+        break;
+      }
     }
+  }
+
+  function handleCC(cc, value) {
+    const normalized = value / 127;
+
+    switch (cc) {
+      case 1: // Mod Wheel → Filter Envelope Amount
+        synthParams.filter.envAmount = normalized * 10000;
+        const envEl = document.getElementById('filterEnvAmount');
+        if (envEl) {
+          envEl.value = synthParams.filter.envAmount;
+          envEl.nextElementSibling.textContent = synthParams.filter.envAmount.toFixed(0);
+        }
+        break;
+
+      case 74: // CC74 (Brightness) → Filter Cutoff
+        const cutoffVal = 20 + normalized * 19980;
+        synthParams.filter.frequency = cutoffVal;
+        if (filterNode) filterNode.frequency.value = cutoffVal;
+        const cutoffEl = document.getElementById('filterCutoff');
+        if (cutoffEl) {
+          cutoffEl.value = cutoffVal;
+          cutoffEl.nextElementSibling.textContent = cutoffVal >= 1000 ? (cutoffVal / 1000).toFixed(1) + 'k' : cutoffVal.toFixed(0);
+        }
+        break;
+
+      case 71: // CC71 (Resonance) → Filter Resonance
+        const resoVal = normalized * 30;
+        synthParams.filter.Q = resoVal;
+        if (filterNode) filterNode.Q.value = resoVal;
+        const resoEl = document.getElementById('filterResonance');
+        if (resoEl) {
+          resoEl.value = resoVal;
+          resoEl.nextElementSibling.textContent = resoVal.toFixed(1);
+        }
+        break;
+
+      case 7: // CC7 (Volume) → Master Volume
+        synthParams.masterVolume = normalized;
+        if (masterGain) masterGain.gain.value = normalized;
+        const volEl = document.getElementById('masterVolume');
+        if (volEl) {
+          volEl.value = normalized;
+          document.getElementById('masterVolumeVal').textContent = Math.round(normalized * 100) + '%';
+        }
+        break;
+
+      case 64: // Sustain pedal
+        if (value >= 64) {
+          // Sustain on — keep current notes
+        } else {
+          // Sustain off — release held notes could be added
+        }
+        break;
+
+      case 123: // All Notes Off
+        panicAllNotes();
+        break;
+    }
+  }
+
+  function handlePitchBend(bend) {
+    // Map -8192..+8191 → -200..+200 cents of detune on all oscillators
+    const detuneAmount = (bend / 8192) * 200;
+    for (const [, voice] of activeVoices) {
+      for (const { osc } of voice.oscillators) {
+        osc.detune.value = (synthParams.oscillators[0].detune || 0) + detuneAmount;
+      }
+    }
+  }
+
+  function midiNoteName(midi) {
+    const note = noteNamesForMidi[midi % 12];
+    const oct = Math.floor(midi / 12) - 1;
+    return `${note}${oct}`.padEnd(4);
+  }
+
+  function logMIDI(type, text) {
+    const monitor = document.getElementById('midiMonitor');
+    if (!monitor) return;
+
+    const div = document.createElement('div');
+    div.className = `midi-msg ${type}`;
+    div.textContent = text;
+    monitor.appendChild(div);
+
+    // Keep max 30 lines
+    while (monitor.children.length > 31) { // +1 for the label
+      monitor.removeChild(monitor.children[1]);
+    }
+
+    monitor.scrollTop = monitor.scrollHeight;
+  }
+
+  // ── MIDI OUTPUT ──
+  function sendMIDINoteOn(note, velocity) {
+    if (!midiOutputEnabled || !selectedMidiOutput) return;
+    const vel = velocity !== undefined ? Math.round(velocity * 127) : 100;
+    selectedMidiOutput.send([0x90 | midiOutChannel, note, vel]);
+    flashMidiActivity('out');
+  }
+
+  function sendMIDINoteOff(note) {
+    if (!midiOutputEnabled || !selectedMidiOutput) return;
+    selectedMidiOutput.send([0x80 | midiOutChannel, note, 0]);
+    flashMidiActivity('out');
+  }
+
+  function sendMIDICC(cc, value) {
+    if (!midiOutputEnabled || !selectedMidiOutput) return;
+    selectedMidiOutput.send([0xb0 | midiOutChannel, cc, Math.round(value)]);
+    flashMidiActivity('out');
   }
 
   // ──────────────────────────────────────────────
