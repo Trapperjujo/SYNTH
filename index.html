@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A powerful web-based synthesizer with MIDI keyboard, oscillators, ADSR envelope, filters, and parametric EQ.">
+  <title>SynthWave — Web Synthesizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header id="header">
+      <div class="logo">
+        <span class="logo-icon">◈</span>
+        <h1>SynthWave</h1>
+        <span class="version">v1.0</span>
+      </div>
+      <div class="header-controls">
+        <div class="master-volume">
+          <label for="masterVolume">MASTER</label>
+          <input type="range" id="masterVolume" min="0" max="1" step="0.01" value="0.7">
+          <span id="masterVolumeVal" class="value-display">70%</span>
+        </div>
+        <button id="panicBtn" class="btn-panic" title="All Notes Off">⚠ PANIC</button>
+      </div>
+    </header>
+
+    <!-- Main Controls Area -->
+    <main id="main">
+      <!-- Oscillator Section -->
+      <section id="oscillatorSection" class="panel">
+        <h2 class="panel-title"><span class="dot"></span> OSCILLATORS</h2>
+        <div class="osc-grid">
+          <!-- OSC 1 -->
+          <div class="osc-unit" data-osc="0">
+            <h3>OSC 1</h3>
+            <div class="waveform-selector">
+              <button class="wave-btn active" data-wave="sawtooth" title="Sawtooth">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 20,4 20,20 38,4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="square" title="Square">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 2,4 14,4 14,20 26,20 26,4 38,4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="sine" title="Sine">
+                <svg viewBox="0 0 40 24"><path d="M2,12 C8,0 14,0 20,12 C26,24 32,24 38,12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="triangle" title="Triangle">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 11,4 20,20 29,4 38,20" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+            </div>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>DETUNE</label>
+                <input type="range" class="knob" data-param="detune" min="-100" max="100" value="0">
+                <span class="knob-val">0</span>
+              </div>
+              <div class="knob-group">
+                <label>OCTAVE</label>
+                <input type="range" class="knob" data-param="octave" min="-2" max="2" step="1" value="0">
+                <span class="knob-val">0</span>
+              </div>
+              <div class="knob-group">
+                <label>LEVEL</label>
+                <input type="range" class="knob" data-param="gain" min="0" max="1" step="0.01" value="0.8">
+                <span class="knob-val">80%</span>
+              </div>
+            </div>
+          </div>
+          <!-- OSC 2 -->
+          <div class="osc-unit" data-osc="1">
+            <h3>OSC 2</h3>
+            <div class="waveform-selector">
+              <button class="wave-btn active" data-wave="square" title="Square">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 2,4 14,4 14,20 26,20 26,4 38,4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="sawtooth" title="Sawtooth">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 20,4 20,20 38,4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="sine" title="Sine">
+                <svg viewBox="0 0 40 24"><path d="M2,12 C8,0 14,0 20,12 C26,24 32,24 38,12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="wave-btn" data-wave="triangle" title="Triangle">
+                <svg viewBox="0 0 40 24"><polyline points="2,20 11,4 20,20 29,4 38,20" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+            </div>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>DETUNE</label>
+                <input type="range" class="knob" data-param="detune" min="-100" max="100" value="7">
+                <span class="knob-val">7</span>
+              </div>
+              <div class="knob-group">
+                <label>OCTAVE</label>
+                <input type="range" class="knob" data-param="octave" min="-2" max="2" step="1" value="0">
+                <span class="knob-val">0</span>
+              </div>
+              <div class="knob-group">
+                <label>LEVEL</label>
+                <input type="range" class="knob" data-param="gain" min="0" max="1" step="0.01" value="0.5">
+                <span class="knob-val">50%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Envelope + Filter Section -->
+      <section id="envFilterSection" class="panel">
+        <div class="env-filter-grid">
+          <!-- ADSR Envelope -->
+          <div class="sub-panel">
+            <h2 class="panel-title"><span class="dot dot-green"></span> ENVELOPE</h2>
+            <canvas id="envelopeCanvas" width="260" height="100"></canvas>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>ATK</label>
+                <input type="range" class="knob" id="envAttack" min="0.001" max="2" step="0.001" value="0.01">
+                <span class="knob-val">10ms</span>
+              </div>
+              <div class="knob-group">
+                <label>DEC</label>
+                <input type="range" class="knob" id="envDecay" min="0.001" max="2" step="0.001" value="0.2">
+                <span class="knob-val">200ms</span>
+              </div>
+              <div class="knob-group">
+                <label>SUS</label>
+                <input type="range" class="knob" id="envSustain" min="0" max="1" step="0.01" value="0.6">
+                <span class="knob-val">60%</span>
+              </div>
+              <div class="knob-group">
+                <label>REL</label>
+                <input type="range" class="knob" id="envRelease" min="0.01" max="5" step="0.01" value="0.3">
+                <span class="knob-val">300ms</span>
+              </div>
+            </div>
+          </div>
+          <!-- Filter -->
+          <div class="sub-panel">
+            <h2 class="panel-title"><span class="dot dot-pink"></span> FILTER</h2>
+            <div class="filter-type-selector">
+              <button class="filter-btn active" data-filter="lowpass">LP</button>
+              <button class="filter-btn" data-filter="highpass">HP</button>
+              <button class="filter-btn" data-filter="bandpass">BP</button>
+              <button class="filter-btn" data-filter="notch">NOTCH</button>
+            </div>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>CUTOFF</label>
+                <input type="range" class="knob" id="filterCutoff" min="20" max="20000" step="1" value="8000">
+                <span class="knob-val">8.0k</span>
+              </div>
+              <div class="knob-group">
+                <label>RESO</label>
+                <input type="range" class="knob" id="filterResonance" min="0" max="30" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+              <div class="knob-group">
+                <label>ENV</label>
+                <input type="range" class="knob" id="filterEnvAmount" min="0" max="10000" step="1" value="0">
+                <span class="knob-val">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Effects Section -->
+      <section id="effectsSection" class="panel">
+        <h2 class="panel-title"><span class="dot dot-orange"></span> EFFECTS</h2>
+        <div class="effects-grid">
+          <div class="effect-unit">
+            <h3>REVERB</h3>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>MIX</label>
+                <input type="range" class="knob" id="reverbMix" min="0" max="1" step="0.01" value="0.2">
+                <span class="knob-val">20%</span>
+              </div>
+              <div class="knob-group">
+                <label>SIZE</label>
+                <input type="range" class="knob" id="reverbSize" min="0.1" max="5" step="0.1" value="2">
+                <span class="knob-val">2.0s</span>
+              </div>
+            </div>
+          </div>
+          <div class="effect-unit">
+            <h3>DELAY</h3>
+            <div class="knob-row">
+              <div class="knob-group">
+                <label>TIME</label>
+                <input type="range" class="knob" id="delayTime" min="0.05" max="1" step="0.01" value="0.3">
+                <span class="knob-val">300ms</span>
+              </div>
+              <div class="knob-group">
+                <label>FDBK</label>
+                <input type="range" class="knob" id="delayFeedback" min="0" max="0.9" step="0.01" value="0.3">
+                <span class="knob-val">30%</span>
+              </div>
+              <div class="knob-group">
+                <label>MIX</label>
+                <input type="range" class="knob" id="delayMix" min="0" max="1" step="0.01" value="0.15">
+                <span class="knob-val">15%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parametric EQ Section -->
+      <section id="eqSection" class="panel panel-wide">
+        <h2 class="panel-title"><span class="dot dot-cyan"></span> PARAMETRIC EQ</h2>
+        <div class="eq-container">
+          <canvas id="eqCanvas" width="800" height="220"></canvas>
+          <div class="eq-bands" id="eqBands">
+            <!-- Band 1 - Low Shelf -->
+            <div class="eq-band" data-band="0">
+              <h4>LS</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="20" max="500" value="80">
+                <span class="knob-val">80</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+            </div>
+            <!-- Band 2 -->
+            <div class="eq-band" data-band="1">
+              <h4>P1</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="60" max="1000" value="200">
+                <span class="knob-val">200</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+              <div class="knob-group">
+                <label>Q</label>
+                <input type="range" class="knob" data-eq="Q" min="0.1" max="18" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+            </div>
+            <!-- Band 3 -->
+            <div class="eq-band" data-band="2">
+              <h4>P2</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="200" max="3000" value="800">
+                <span class="knob-val">800</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+              <div class="knob-group">
+                <label>Q</label>
+                <input type="range" class="knob" data-eq="Q" min="0.1" max="18" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+            </div>
+            <!-- Band 4 -->
+            <div class="eq-band" data-band="3">
+              <h4>P3</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="500" max="8000" value="2500">
+                <span class="knob-val">2.5k</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+              <div class="knob-group">
+                <label>Q</label>
+                <input type="range" class="knob" data-eq="Q" min="0.1" max="18" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+            </div>
+            <!-- Band 5 -->
+            <div class="eq-band" data-band="4">
+              <h4>P4</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="1000" max="12000" value="5000">
+                <span class="knob-val">5.0k</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+              <div class="knob-group">
+                <label>Q</label>
+                <input type="range" class="knob" data-eq="Q" min="0.1" max="18" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+            </div>
+            <!-- Band 6 -->
+            <div class="eq-band" data-band="5">
+              <h4>P5</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="3000" max="16000" value="10000">
+                <span class="knob-val">10k</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+              <div class="knob-group">
+                <label>Q</label>
+                <input type="range" class="knob" data-eq="Q" min="0.1" max="18" step="0.1" value="1">
+                <span class="knob-val">1.0</span>
+              </div>
+            </div>
+            <!-- Band 7 - High Shelf -->
+            <div class="eq-band" data-band="6">
+              <h4>HS</h4>
+              <div class="knob-group">
+                <label>FREQ</label>
+                <input type="range" class="knob" data-eq="frequency" min="5000" max="20000" value="12000">
+                <span class="knob-val">12k</span>
+              </div>
+              <div class="knob-group">
+                <label>GAIN</label>
+                <input type="range" class="knob" data-eq="gain" min="-18" max="18" step="0.5" value="0">
+                <span class="knob-val">0dB</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Visualizer -->
+      <section id="visualizerSection" class="panel panel-wide">
+        <h2 class="panel-title"><span class="dot dot-purple"></span> ANALYZER</h2>
+        <canvas id="analyzerCanvas" width="800" height="120"></canvas>
+      </section>
+    </main>
+
+    <!-- MIDI Keyboard -->
+    <section id="keyboardSection">
+      <div class="keyboard-info">
+        <span>Play with your computer keyboard (A-L for white keys, W-P for black keys) or click the keys</span>
+        <div class="octave-control">
+          <button id="octaveDown" class="btn-octave">◀ OCT</button>
+          <span id="octaveDisplay">C4</span>
+          <button id="octaveUp" class="btn-octave">OCT ▶</button>
+        </div>
+      </div>
+      <div id="keyboard" class="keyboard"></div>
+    </section>
+  </div>
+
+  <script src="synth.js"></script>
+</body>
+</html>
